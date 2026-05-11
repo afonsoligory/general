@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etiqueta Fácil Atacarejo</title>
+  <style>
+    :root{--c:#0b5ed7;--bg:#f5f7fb}
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    body{margin:0;background:var(--bg);color:#1c2430}
+    .wrap{max-width:1200px;margin:0 auto;padding:16px}
+    .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:12px}
+    .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    label{font-size:.9rem;color:#6b7280;display:block;margin-bottom:4px}
+    input,button{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px}
+    button{background:var(--c);color:#fff;font-weight:700;cursor:pointer}
+    button.alt{background:#fff;color:var(--c);border:1px solid var(--c)}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{width:auto}
+    table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid #e5e7eb;padding:7px;text-align:left;font-size:.92rem}
+
+    #labels{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(var(--w,90mm),1fr));margin-top:10px}
+    .label{width:var(--w,90mm);height:var(--h,50mm);border:2px solid #111;background:#fff;padding:6px;position:relative;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+    .logo{position:absolute;right:6px;top:6px;width:38px;height:38px;object-fit:contain}
+    .code{font-weight:800;font-size:14px}.name{font-weight:800;font-size:14px;margin-top:3px;line-height:1.1;max-height:32px;overflow:hidden}
+    .prices{position:absolute;left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+    .box{border:1px solid #111;border-radius:4px;padding:4px}.t{font-size:10px;text-transform:uppercase}.v{font-size:21px;font-weight:900;line-height:1}
+
+    @media print{.no-print{display:none!important}body{background:#fff}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Etiqueta Fácil Atacarejo</h1>
+
+  <section class="card no-print">
+    <h3>Arquivo pronto para rodar</h3>
+    <p>Use este único <b>index.html</b>. Abra no Safari/Chrome (MacBook/iPhone). Para importar, exporte do Numbers/Excel como CSV com: <b>codigo,nome,varejo,atacarejo</b>.</p>
+  </section>
+
+  <section class="card no-print grid">
+    <div>
+      <label>Importar CSV</label>
+      <input id="csv" type="file" accept=".csv,text/csv" />
+    </div>
+    <div>
+      <label>Logo (imagem)</label>
+      <input id="logo" type="file" accept="image/*" />
+    </div>
+    <div>
+      <label>Largura da etiqueta (mm)</label>
+      <input id="w" type="number" value="90" />
+    </div>
+    <div>
+      <label>Altura da etiqueta (mm)</label>
+      <input id="h" type="number" value="50" />
+    </div>
+  </section>
+
+  <section class="card no-print">
+    <h3>Inserção manual</h3>
+    <div class="grid">
+      <div><label>Código</label><input id="codigo"></div>
+      <div><label>Nome do produto</label><input id="nome"></div>
+      <div><label>Preço varejo</label><input id="varejo" type="number" step="0.01"></div>
+      <div><label>Preço atacarejo</label><input id="atac" type="number" step="0.01"></div>
+    </div>
+    <div style="margin-top:8px"><button id="add">Adicionar produto</button></div>
+  </section>
+
+  <section class="card no-print">
+    <div class="toolbar">
+      <button id="all" class="alt">Selecionar todos</button>
+      <button id="none" class="alt">Limpar seleção</button>
+      <button id="gen">Gerar etiquetas</button>
+      <button id="print">Imprimir / Salvar PDF</button>
+    </div>
+  </section>
+
+  <section class="card no-print">
+    <table>
+      <thead><tr><th></th><th>Código</th><th>Produto</th><th>Varejo</th><th>Atacarejo</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h3>Etiquetas prontas para recorte</h3>
+    <div id="labels"></div>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), db=[]; let logo='';
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const norm=s=>String(s||'').trim();
+
+function drawTable(){
+  $('tbody').innerHTML='';
+  db.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" data-i="${i}" ${p.sel?'checked':''}></td><td>${p.codigo}</td><td>${p.nome}</td><td>${brl(p.varejo)}</td><td>${brl(p.atacarejo)}</td><td><button data-del="${i}" class="alt">Excluir</button></td>`;
+    $('tbody').appendChild(tr);
+  });
+  document.querySelectorAll('input[data-i]').forEach(c=>c.onchange=e=>db[e.target.dataset.i].sel=e.target.checked);
+  document.querySelectorAll('button[data-del]').forEach(b=>b.onclick=e=>{db.splice(Number(e.target.dataset.del),1);drawTable();});
+}
+
+function add(p){ if(!p.codigo||!p.nome) return; db.push({...p,sel:true}); drawTable(); }
+
+$('add').onclick=()=>{
+  add({codigo:norm($('codigo').value),nome:norm($('nome').value),varejo:Number($('varejo').value||0),atacarejo:Number($('atac').value||0)});
+  ['codigo','nome','varejo','atac'].forEach(id=>$(id).value='');
+};
+
+$('csv').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const text=await f.text(); const lines=text.split(/\r?\n/).filter(Boolean); if(!lines.length) return;
+  const h=lines.shift().split(',').map(x=>norm(x).toLowerCase());
+  const idx={codigo:h.indexOf('codigo'),nome:h.indexOf('nome'),varejo:h.indexOf('varejo'),atacarejo:h.indexOf('atacarejo')};
+  lines.forEach(line=>{ const c=line.split(',').map(norm); add({codigo:c[idx.codigo]||'',nome:c[idx.nome]||'',varejo:Number((c[idx.varejo]||'0').replace(',','.')),atacarejo:Number((c[idx.atacarejo]||'0').replace(',','.'))}); });
+};
+
+$('logo').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  logo=await new Promise(res=>{const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(f);});
+};
+
+$('all').onclick=()=>{db.forEach(p=>p.sel=true);drawTable();};
+$('none').onclick=()=>{db.forEach(p=>p.sel=false);drawTable();};
+
+$('gen').onclick=()=>{
+  $('labels').style.setProperty('--w',`${Number($('w').value||90)}mm`);
+  $('labels').style.setProperty('--h',`${Number($('h').value||50)}mm`);
+  $('labels').innerHTML='';
+  db.filter(p=>p.sel).forEach(p=>{
+    const d=document.createElement('div'); d.className='label';
+    d.innerHTML=`${logo?`<img class="logo" src="${logo}">`:''}<div class="code">CÓD: ${p.codigo}</div><div class="name">${p.nome}</div><div class="prices"><div class="box"><div class="t">Varejo</div><div class="v">${brl(p.varejo)}</div></div><div class="box"><div class="t">Atacarejo</div><div class="v">${brl(p.atacarejo)}</div></div></div>`;
+    $('labels').appendChild(d);
+  });
+};
+
+$('print').onclick=()=>window.print();
+</script>
+</body>
+</html>
